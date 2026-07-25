@@ -7,6 +7,7 @@ import { useCart } from "@/features/cart/cart-provider";
 import { CartItemsList } from "./components/cart-items-list";
 import { CartRecommendations } from "./components/cart-recommendations";
 import { OrderSummary, PromoCodeSection } from "./components/order-summary";
+import { FirstOrderPromoBox } from "@/features/checkout/components/first-order-promo-box";
 
 const checkoutSteps = ["Bag", "Shipping", "Payment"];
 
@@ -40,7 +41,10 @@ export function CartPage() {
           </div>
 
           <div className="grid gap-12 lg:grid-cols-[1fr_380px]">
-            <div>
+            <div className="space-y-6">
+              {cart.items.length > 0 && (
+                <FirstOrderPromoBox redirectTo="/cart" />
+              )}
               <CartItemsList />
               {cart.items.length > 0 && <PromoCodeSection />}
             </div>

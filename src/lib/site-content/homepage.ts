@@ -54,7 +54,7 @@ export function mergeHomepageContent(patch: unknown): HomepageContent {
     editorial: mergeSection(defaultHomepageContent.editorial, patch.editorial),
     brandStory: mergeSection(defaultHomepageContent.brandStory, patch.brandStory),
     shopByStyles: mergeShopByStyles(patch.shopByStyles),
-    shopByFabric: mergeShopByFabric(patch.shopByFabric),
+    shopByFabric: mergeShopByFabric(patch.shopByFabric) ?? defaultHomepageContent.shopByFabric,
   };
 }
 
@@ -74,7 +74,7 @@ async function loadHomepageContent(): Promise<HomepageContent> {
 
 export const getHomepageContent = unstable_cache(
   loadHomepageContent,
-  ["homepage-content"],
+  ["homepage-content-v2"],
   {
     tags: [CACHE_TAGS.homepage],
     revalidate: 300,
@@ -82,9 +82,10 @@ export const getHomepageContent = unstable_cache(
 );
 
 export async function saveHomepageContent(content: HomepageContent) {
+  const value = mergeHomepageContent(content);
   return prisma.siteContent.upsert({
     where: { key: HOMEPAGE_CONTENT_KEY },
-    create: { key: HOMEPAGE_CONTENT_KEY, value: content },
-    update: { value: content },
+    create: { key: HOMEPAGE_CONTENT_KEY, value },
+    update: { value },
   });
 }

@@ -4,17 +4,28 @@ import { Container } from "@/components/layout/page-shell";
 import { SectionHeading } from "@/components/shared/section-heading";
 import type { HomepageShopByFabricContent } from "@/lib/site-content/types";
 
-export function FabricSection({ content }: { content: HomepageShopByFabricContent }) {
+export function FabricSection({
+  content,
+}: {
+  content?: HomepageShopByFabricContent | null;
+}) {
+  const section = content ?? {
+    title: "Shop By Fabric",
+    subtitle:
+      "Explore our curated collections woven from the finest natural fabrics, each telling its own story of texture and tradition.",
+    fabrics: [],
+  };
+
   return (
     <section className="border-b border-border py-20">
       <Container>
         <SectionHeading
-          title={content.title}
-          subtitle={content.subtitle}
+          title={section.title}
+          subtitle={section.subtitle}
           className="mb-12"
         />
         <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
-          {content.fabrics.map((fabric) => (
+          {section.fabrics.map((fabric) => (
             <Link
               key={fabric.name}
               href={fabric.href}

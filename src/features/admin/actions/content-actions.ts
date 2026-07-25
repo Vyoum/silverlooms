@@ -14,11 +14,16 @@ import {
   type JewelleryHeroContent,
 } from "@/lib/site-content/jewellery-hero";
 import type { HomepageContent } from "@/lib/site-content/types";
+import { defaultHomepageContent } from "@/lib/site-content/defaults";
 
 export type ContentActionResult = { success: boolean; error?: string };
 
 async function parseHomepageForm(formData: FormData): Promise<HomepageContent> {
   const current = await getHomepageContent();
+  const shopByFabric = current.shopByFabric ?? defaultHomepageContent.shopByFabric;
+  const shopByStyles = current.shopByStyles?.length
+    ? current.shopByStyles
+    : defaultHomepageContent.shopByStyles;
 
   const read = (key: string) => String(formData.get(key) ?? "").trim();
 
@@ -61,16 +66,16 @@ async function parseHomepageForm(formData: FormData): Promise<HomepageContent> {
       imageUrl: read("brandStoryImageUrl") || current.brandStory.imageUrl,
       imageAlt: read("brandStoryImageAlt") || current.brandStory.imageAlt,
     },
-    shopByStyles: current.shopByStyles.map((style, index) => ({
+    shopByStyles: shopByStyles.map((style, index) => ({
       name: read(`style${index}Name`) || style.name,
       imageUrl: read(`style${index}ImageUrl`) || style.imageUrl,
       imageAlt: read(`style${index}ImageAlt`) || style.imageAlt,
       href: read(`style${index}Href`) || style.href,
     })),
     shopByFabric: {
-      title: read("fabricSectionTitle") || current.shopByFabric.title,
-      subtitle: read("fabricSectionSubtitle") || current.shopByFabric.subtitle,
-      fabrics: current.shopByFabric.fabrics.map((fabric, index) => ({
+      title: read("fabricSectionTitle") || shopByFabric.title,
+      subtitle: read("fabricSectionSubtitle") || shopByFabric.subtitle,
+      fabrics: shopByFabric.fabrics.map((fabric, index) => ({
         name: read(`fabric${index}Name`) || fabric.name,
         imageUrl: read(`fabric${index}ImageUrl`) || fabric.imageUrl,
         imageAlt: read(`fabric${index}ImageAlt`) || fabric.imageAlt,

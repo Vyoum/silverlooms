@@ -1,8 +1,18 @@
 import { prisma } from "@/lib/db";
 import { getRazorpayClient } from "@/lib/razorpay/server";
-import { getCart } from "@/features/cart/services/cart-service";
+import {
+  applyPromoCode,
+  getCart,
+} from "@/features/cart/services/cart-service";
+import { FIRST_ORDER_PROMO_CODE } from "@/features/cart/lib/constants";
+import { calculateCartSummary } from "@/features/cart/lib/summary";
 import { markOrderPaid } from "@/features/checkout/services/order-fulfillment";
 import { estimateShippingRateForCheckout } from "@/lib/delhivery/shipping-rate";
+import {
+  calculatePercentDiscount,
+  getFirstOrderPromoEligibility,
+  isEligibleForFirstOrderPromo,
+} from "@/features/checkout/lib/first-order-promo";
 import type { ShippingDetails, CheckoutSession } from "../types";
 
 function generateOrderNumber() {
@@ -14,10 +24,42 @@ export async function createCheckoutSession(
   shipping: ShippingDetails,
   userId?: string,
 ): Promise<CheckoutSession> {
-  const cart = await getCart();
+  let cart = await getCart();
 
   if (cart.items.length === 0) {
     throw new Error("Your bag is empty.");
+  }
+
+  const eligibility = await getFirstOrderPromoEligibility(cart.promoCode);
+  const eligibleForFirstOrder = isEligibleForFirstOrderPromo(eligibility);
+
+  // Auto-apply first-order Google promo at checkout when eligible.
+  if (eligibleForFirstOrder && cart.promoCode !== FIRST_ORDER_PROMO_CODE) {
+    if (!cart.promoCode) {
+      cart = await applyPromoCode(FIRST_ORDER_PROMO_CODE);
+    }
+  }
+
+  // Strip FIRST10 if the shopper is no longer eligible.
+  if (
+    cart.promoCode === FIRST_ORDER_PROMO_CODE &&
+    !eligibleForFirstOrder
+  ) {
+    throw new Error(
+      "Your first-order 10% off requires Google sign-in and applies to your first paid order only.",
+    );
+  }
+
+  let promoCode = cart.promoCode;
+  let discount = cart.summary.discount;
+
+  if (eligibleForFirstOrder && !promoCode) {
+    promoCode = FIRST_ORDER_PROMO_CODE;
+    discount = calculatePercentDiscount(cart.summary.subtotal, 10);
+  } else if (promoCode === FIRST_ORDER_PROMO_CODE) {
+    discount = calculatePercentDiscount(cart.summary.subtotal, 10);
+  } else {
+    discount = calculateCartSummary(cart.items, promoCode).discount;
   }
 
   const itemCount = cart.items.reduce((sum, item) => sum + item.quantity, 0);
@@ -31,7 +73,7 @@ export async function createCheckoutSession(
   }
 
   const shippingCost = shippingQuote.shippingCost;
-  const discountedSubtotal = Math.max(cart.summary.subtotal - cart.summary.discount, 0);
+  const discountedSubtotal = Math.max(cart.summary.subtotal - discount, 0);
   const total = discountedSubtotal + shippingCost;
   const orderNumber = generateOrderNumber();
   const amountPaise = total * 100;
@@ -39,7 +81,7 @@ export async function createCheckoutSession(
   const order = await prisma.order.create({
     data: {
       orderNumber,
-      userId,
+      userId: userId ?? eligibility.userId ?? undefined,
       customerName: shipping.customerName,
       customerEmail: shipping.customerEmail,
       customerPhone: shipping.customerPhone,
@@ -47,9 +89,9 @@ export async function createCheckoutSession(
       paymentStatus: "PENDING",
       subtotal: cart.summary.subtotal,
       shippingCost,
-      discount: cart.summary.discount,
+      discount,
       total,
-      promoCode: cart.promoCode,
+      promoCode: promoCode ?? null,
       shippingLine1: shipping.shippingLine1,
       shippingLine2: shipping.shippingLine2,
       shippingCity: shipping.shippingCity,

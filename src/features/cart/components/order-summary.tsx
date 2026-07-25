@@ -84,7 +84,7 @@ export function PromoCodeSection() {
         <Input
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase())}
-          placeholder="Try SILVER10 or WELCOME500"
+          placeholder="Try FIRST10, SILVER10 or WELCOME500"
           className="rounded-full border-border bg-cream"
         />
         <Button

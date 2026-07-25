@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { Container, PageShell } from "@/components/layout/page-shell";
 import { useCart } from "@/features/cart/cart-provider";
 import { CheckoutForm } from "./components/checkout-form";
+import { FirstOrderPromoBox } from "./components/first-order-promo-box";
 import { Separator } from "@/components/ui/separator";
 import type { CheckoutShippingQuote } from "./types";
 
@@ -17,7 +18,7 @@ interface CheckoutPageProps {
 
 export function CheckoutPage({ defaultEmail, defaultName }: CheckoutPageProps) {
   const { cart } = useCart();
-  const { summary, itemCount } = cart;
+  const { summary, itemCount, promoCode } = cart;
   const [shippingQuote, setShippingQuote] = useState<CheckoutShippingQuote>({
     loading: false,
     serviceable: false,
@@ -39,6 +40,10 @@ export function CheckoutPage({ defaultEmail, defaultName }: CheckoutPageProps) {
             <p className="mt-1 text-sm text-sage">
               Secure payment powered by Razorpay
             </p>
+          </div>
+
+          <div className="mb-8">
+            <FirstOrderPromoBox redirectTo="/checkout" />
           </div>
 
           <div className="grid gap-12 lg:grid-cols-[1fr_380px]">
@@ -71,7 +76,10 @@ export function CheckoutPage({ defaultEmail, defaultName }: CheckoutPageProps) {
                 </div>
                 {summary.discount > 0 && (
                   <div className="flex justify-between text-forest">
-                    <dt>Discount</dt>
+                    <dt>
+                      Discount
+                      {promoCode ? ` (${promoCode})` : ""}
+                    </dt>
                     <dd>-₹{summary.discount.toLocaleString("en-IN")}</dd>
                   </div>
                 )}

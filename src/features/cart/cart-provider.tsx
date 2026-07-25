@@ -16,6 +16,7 @@ import {
   addToCartAction,
   applyPromoCodeAction,
   clearPromoCodeAction,
+  ensureFirstOrderPromoAction,
   getCartAction,
   removeCartItemAction,
   updateCartItemQuantityAction,
@@ -35,6 +36,8 @@ interface CartContextValue {
   removeItem: (itemId: string) => Promise<void>;
   applyPromo: (code: string) => Promise<boolean>;
   clearPromo: () => Promise<void>;
+  refreshCart: () => Promise<void>;
+  ensureFirstOrderPromo: () => Promise<void>;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -127,6 +130,27 @@ export function CartProvider({
     });
   }, []);
 
+  const refreshCart = useCallback(async () => {
+    try {
+      const nextCart = await getCartAction();
+      setCart(nextCart);
+    } catch {
+      // Ignore refresh failures; existing cart state remains.
+    }
+  }, []);
+
+  const ensureFirstOrderPromo = useCallback(async () => {
+    try {
+      const result = await ensureFirstOrderPromoAction();
+      setCart(result.cart);
+      if (result.applied && result.message) {
+        toast.success(result.message);
+      }
+    } catch {
+      // Promo ensure is best-effort.
+    }
+  }, []);
+
   const value = useMemo<CartContextValue>(
     () => ({
       cart,
@@ -137,8 +161,20 @@ export function CartProvider({
       removeItem,
       applyPromo,
       clearPromo,
+      refreshCart,
+      ensureFirstOrderPromo,
     }),
-    [cart, isPending, addToCart, updateQuantity, removeItem, applyPromo, clearPromo],
+    [
+      cart,
+      isPending,
+      addToCart,
+      updateQuantity,
+      removeItem,
+      applyPromo,
+      clearPromo,
+      refreshCart,
+      ensureFirstOrderPromo,
+    ],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

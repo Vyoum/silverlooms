@@ -12,6 +12,7 @@ import { NewArrivalsSection } from "./components/new-arrivals-section";
 import { NewsletterSection } from "./components/newsletter-section";
 import { StyleSection } from "./components/style-section";
 import { getHomepageContent } from "@/lib/site-content/homepage";
+import { defaultHomepageContent } from "@/lib/site-content/defaults";
 import { listMarqueeCategories } from "@/features/catalog/services/category-service";
 
 export async function HomePage() {
@@ -20,6 +21,13 @@ export async function HomePage() {
     listMarqueeCategories(),
   ]);
 
+  const shopByFabric =
+    content.shopByFabric ?? defaultHomepageContent.shopByFabric;
+  const shopByStyles =
+    content.shopByStyles?.length > 0
+      ? content.shopByStyles
+      : defaultHomepageContent.shopByStyles;
+
   return (
     <PageShell>
       <AnnouncementBar content={content.announcement} />
@@ -27,9 +35,9 @@ export async function HomePage() {
       <main>
         <HeroSection content={content.hero} />
         <MarqueeSection items={marqueeItems} />
-        <FabricSection content={content.shopByFabric} />
-        <StyleSection styles={content.shopByStyles} />
+        <FabricSection content={shopByFabric} />
         <NewArrivalsSection />
+        <StyleSection styles={shopByStyles} />
         <GoodReadsSection />
         <EditorialSection content={content.editorial} />
         <BrandStorySection content={content.brandStory} />
