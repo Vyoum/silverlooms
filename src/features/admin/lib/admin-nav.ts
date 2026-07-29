@@ -5,6 +5,7 @@ export const adminNavItems = [
   { label: "Jewellery", href: "/admin/jewellery", icon: "gem" },
   { label: "Users", href: "/admin/users", icon: "user-cog", superAdminOnly: true },
   { label: "Commerce", href: "/admin/commerce", icon: "shopping-bag" },
+  { label: "Returns", href: "/admin/returns", icon: "rotate-ccw" },
   { label: "Community", href: "/admin/community", icon: "users" },
   { label: "Site Content", href: "/admin/content", icon: "file-text" },
 ] as const;

@@ -1,4 +1,4 @@
-import type { OrderStatus, PaymentStatus } from "@/generated/prisma/client";
+import type { OrderStatus, PaymentStatus, ReturnStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 
 function formatCurrency(amount: number): string {
@@ -35,6 +35,8 @@ export interface AdminOrderRow {
   delhiveryWaybill: string | null;
   hasShipmentError: boolean;
   shipmentError: string | null;
+  returnStatus: ReturnStatus;
+  returnRequestedAt: string | null;
 }
 
 export interface AdminOrderItemRow {
@@ -70,6 +72,9 @@ export interface AdminOrderDetail {
   shippingCity: string | null;
   shippingState: string | null;
   shippingPincode: string | null;
+  deliveredAt: string | null;
+  returnStatus: ReturnStatus;
+  returnRequestedAt: string | null;
   items: AdminOrderItemRow[];
 }
 
@@ -78,6 +83,7 @@ export interface CommerceStats {
   pendingFulfillment: number;
   paidAwaitingShipment: number;
   shipmentIssues: number;
+  openReturns: number;
   revenueThisMonth: string;
   paidOrders: number;
 }
@@ -94,6 +100,8 @@ function mapOrderRow(order: {
   createdAt: Date;
   delhiveryWaybill: string | null;
   delhiveryShipmentError: string | null;
+  returnStatus: ReturnStatus;
+  returnRequestedAt: Date | null;
   _count: { items: number };
 }): AdminOrderRow {
   return {
@@ -111,13 +119,17 @@ function mapOrderRow(order: {
     delhiveryWaybill: order.delhiveryWaybill,
     hasShipmentError: Boolean(order.delhiveryShipmentError),
     shipmentError: order.delhiveryShipmentError,
+    returnStatus: order.returnStatus,
+    returnRequestedAt: order.returnRequestedAt
+      ? formatOrderDate(order.returnRequestedAt)
+      : null,
   };
 }
 
 export async function getCommerceStats(): Promise<CommerceStats> {
   const monthStart = startOfMonth(new Date());
 
-  const [totalOrders, pendingFulfillment, paidAwaitingShipment, shipmentIssues, revenueAgg, paidOrders] =
+  const [totalOrders, pendingFulfillment, paidAwaitingShipment, shipmentIssues, openReturns, revenueAgg, paidOrders] =
     await Promise.all([
       prisma.order.count(),
       prisma.order.count({
@@ -132,6 +144,13 @@ export async function getCommerceStats(): Promise<CommerceStats> {
       }),
       prisma.order.count({
         where: { delhiveryShipmentError: { not: null } },
+      }),
+      prisma.order.count({
+        where: {
+          returnStatus: {
+            in: ["REQUESTED", "RECEIVED_AT_WAREHOUSE", "REFUND_INITIATED"],
+          },
+        },
       }),
       prisma.order.aggregate({
         where: {
@@ -149,6 +168,7 @@ export async function getCommerceStats(): Promise<CommerceStats> {
     pendingFulfillment,
     paidAwaitingShipment,
     shipmentIssues,
+    openReturns,
     revenueThisMonth: formatCurrency(revenueAgg._sum.total ?? 0),
     paidOrders,
   };
@@ -199,6 +219,11 @@ export async function getOrderDetailForAdmin(
     shippingCity: order.shippingCity,
     shippingState: order.shippingState,
     shippingPincode: order.shippingPincode,
+    deliveredAt: order.deliveredAt ? formatOrderDate(order.deliveredAt) : null,
+    returnStatus: order.returnStatus,
+    returnRequestedAt: order.returnRequestedAt
+      ? formatOrderDate(order.returnRequestedAt)
+      : null,
     items: order.items.map((item) => ({
       id: item.id,
       productName: item.productName,
@@ -220,9 +245,18 @@ export async function getOrderIdByNumber(orderNumber: string): Promise<string | 
 }
 
 export async function updateOrderStatus(orderId: string, status: OrderStatus) {
+  const data: {
+    status: OrderStatus;
+    deliveredAt?: Date;
+  } = { status };
+
+  if (status === "DELIVERED") {
+    data.deliveredAt = new Date();
+  }
+
   return prisma.order.update({
     where: { id: orderId },
-    data: { status },
+    data,
   });
 }
 
@@ -234,6 +268,40 @@ export interface AdminReviewRow {
   title: string | null;
   comment: string | null;
   createdAt: string;
+}
+
+export async function listReturnsForAdmin(): Promise<AdminOrderRow[]> {
+  const orders = await prisma.order.findMany({
+    where: {
+      returnStatus: { not: "NONE" },
+    },
+    orderBy: { returnRequestedAt: "desc" },
+    include: {
+      _count: { select: { items: true } },
+    },
+    take: 200,
+  });
+
+  return orders.map(mapOrderRow);
+}
+
+export async function updateOrderReturnStatus(
+  orderId: string,
+  returnStatus: ReturnStatus,
+) {
+  const data: {
+    returnStatus: ReturnStatus;
+    paymentStatus?: PaymentStatus;
+  } = { returnStatus };
+
+  if (returnStatus === "REFUNDED") {
+    data.paymentStatus = "REFUNDED";
+  }
+
+  return prisma.order.update({
+    where: { id: orderId },
+    data,
+  });
 }
 
 export async function listReviewsForAdmin(): Promise<AdminReviewRow[]> {

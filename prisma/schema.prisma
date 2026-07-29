@@ -168,6 +168,15 @@ enum OrderStatus {
   CANCELLED
 }
 
+enum ReturnStatus {
+  NONE
+  REQUESTED
+  RECEIVED_AT_WAREHOUSE
+  REFUND_INITIATED
+  REFUNDED
+  REJECTED
+}
+
 enum PaymentStatus {
   PENDING
   PAID
@@ -199,6 +208,9 @@ model Order {
   shippingCity    String?       @map("shipping_city")
   shippingState   String?       @map("shipping_state")
   shippingPincode String?       @map("shipping_pincode")
+  deliveredAt     DateTime?     @map("delivered_at")
+  returnStatus    ReturnStatus  @default(NONE) @map("return_status")
+  returnRequestedAt DateTime?   @map("return_requested_at")
   items           OrderItem[]
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")

@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 
-export async function getAccountOrders(userId: string, limit = 5) {
+export async function getAccountOrders(userId: string, limit = 20) {
   return prisma.order.findMany({
     where: { userId },
     orderBy: { createdAt: "desc" },

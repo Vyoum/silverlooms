@@ -6,10 +6,13 @@ import { ExternalLink, RefreshCw, X } from "lucide-react";
 import {
   getOrderDetailAction,
   retryDelhiveryShipmentAction,
+  updateOrderReturnStatusAction,
   updateOrderStatusAction,
 } from "@/features/admin/actions/commerce-actions";
 import type { AdminOrderDetail } from "@/features/admin/services/order-admin-service";
-import type { OrderStatus } from "@/generated/prisma/client";
+import type { OrderStatus, ReturnStatus } from "@/generated/prisma/client";
+import { RETURN_POLICY_POINTS } from "@/lib/order-returns/constants";
+import { getReturnStatusLabel } from "@/lib/order-returns/eligibility";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -61,6 +64,31 @@ function formatAddress(order: AdminOrderDetail) {
   return lines.length > 0 ? lines : ["No shipping address on file"];
 }
 
+const returnStatusOptions: ReturnStatus[] = [
+  "REQUESTED",
+  "RECEIVED_AT_WAREHOUSE",
+  "REFUND_INITIATED",
+  "REFUNDED",
+  "REJECTED",
+];
+
+function returnStatusClass(status: ReturnStatus) {
+  switch (status) {
+    case "REQUESTED":
+      return "bg-amber-100 text-amber-800";
+    case "RECEIVED_AT_WAREHOUSE":
+      return "bg-sky-100 text-sky-800";
+    case "REFUND_INITIATED":
+      return "bg-violet-100 text-violet-800";
+    case "REFUNDED":
+      return "bg-emerald-100 text-emerald-800";
+    case "REJECTED":
+      return "bg-red-100 text-red-800";
+    default:
+      return "bg-admin-canvas text-admin-muted";
+  }
+}
+
 interface OrderDetailPanelProps {
   orderId: string;
   onClose: () => void;
@@ -109,6 +137,19 @@ export function OrderDetailPanel({ orderId, onClose, onUpdated }: OrderDetailPan
       const result = await retryDelhiveryShipmentAction(orderId);
       if (!result.success) {
         setActionError(result.error ?? "Could not create shipment.");
+        return;
+      }
+      await loadOrder();
+      onUpdated();
+    });
+  }
+
+  function handleReturnStatusChange(returnStatus: ReturnStatus) {
+    startTransition(async () => {
+      setActionError(null);
+      const result = await updateOrderReturnStatusAction(orderId, returnStatus);
+      if (!result.success) {
+        setActionError(result.error ?? "Could not update return status.");
         return;
       }
       await loadOrder();
@@ -330,6 +371,48 @@ export function OrderDetailPanel({ orderId, onClose, onUpdated }: OrderDetailPan
                   </p>
                 ) : null}
               </section>
+
+              {order.returnStatus !== "NONE" ? (
+                <section className="rounded-xl border border-admin-border bg-admin-canvas p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="text-[11px] font-medium uppercase tracking-wider text-admin-muted">
+                      Return
+                    </h3>
+                    <select
+                      value={order.returnStatus}
+                      disabled={pending}
+                      onChange={(event) =>
+                        handleReturnStatusChange(event.target.value as ReturnStatus)
+                      }
+                      className={cn(
+                        "rounded-full border-0 px-2.5 py-1 text-[11px] font-medium uppercase tracking-wider outline-none",
+                        returnStatusClass(order.returnStatus),
+                      )}
+                    >
+                      {returnStatusOptions.map((status) => (
+                        <option key={status} value={status}>
+                          {getReturnStatusLabel(status) ?? status}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {order.returnRequestedAt ? (
+                    <p className="mt-3 text-sm text-admin-ink">
+                      Requested: {order.returnRequestedAt}
+                    </p>
+                  ) : null}
+                  {order.deliveredAt ? (
+                    <p className="mt-1 text-sm text-admin-muted">
+                      Delivered: {order.deliveredAt}
+                    </p>
+                  ) : null}
+                  <ul className="mt-4 space-y-2 text-sm text-admin-muted">
+                    {RETURN_POLICY_POINTS.map((point) => (
+                      <li key={point}>• {point}</li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
 
               {actionError ? (
                 <p className="text-sm text-red-600">{actionError}</p>

@@ -35,6 +35,13 @@ const cards = [
     sub: () => "Needs attention",
   },
   {
+    key: "openReturns" as const,
+    label: "Open Returns",
+    icon: AlertCircle,
+    accent: "#8B5E3C",
+    sub: () => "Awaiting warehouse or refund",
+  },
+  {
     key: "revenueThisMonth" as const,
     label: "Revenue This Month",
     icon: IndianRupee,

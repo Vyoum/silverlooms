@@ -1,12 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { OrderStatus } from "@/generated/prisma/client";
+import type { OrderStatus, ReturnStatus } from "@/generated/prisma/client";
 import { createShipmentForPaidOrder } from "@/features/checkout/services/delhivery-shipment-service";
 import { requireAdminUser } from "@/features/auth/services/session";
 import {
   getOrderDetailForAdmin,
   listOrdersForAdmin,
+  updateOrderReturnStatus,
   updateOrderStatus,
 } from "@/features/admin/services/order-admin-service";
 import { prisma } from "@/lib/db";
@@ -24,6 +25,8 @@ const allowedStatuses: OrderStatus[] = [
 function revalidateCommercePaths() {
   revalidatePath("/admin");
   revalidatePath("/admin/commerce");
+  revalidatePath("/admin/returns");
+  revalidatePath("/account");
 }
 
 export async function updateOrderStatusAction(
@@ -98,6 +101,34 @@ export async function retryDelhiveryShipmentAction(
     const message =
       error instanceof Error ? error.message : "Could not create Delhivery shipment.";
     return { success: false, error: message };
+  }
+}
+
+const allowedReturnStatuses: ReturnStatus[] = [
+  "REQUESTED",
+  "RECEIVED_AT_WAREHOUSE",
+  "REFUND_INITIATED",
+  "REFUNDED",
+  "REJECTED",
+];
+
+export async function updateOrderReturnStatusAction(
+  orderId: string,
+  returnStatus: ReturnStatus,
+): Promise<CommerceActionResult> {
+  try {
+    await requireAdminUser();
+
+    if (!allowedReturnStatuses.includes(returnStatus)) {
+      return { success: false, error: "Invalid return status." };
+    }
+
+    await updateOrderReturnStatus(orderId, returnStatus);
+    revalidateCommercePaths();
+
+    return { success: true };
+  } catch {
+    return { success: false, error: "Could not update return status." };
   }
 }
 

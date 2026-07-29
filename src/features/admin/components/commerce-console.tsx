@@ -18,7 +18,8 @@ type OrderFilter =
   | "delivered"
   | "cancelled"
   | "payment_issues"
-  | "shipment_issues";
+  | "shipment_issues"
+  | "returns";
 
 const filterTabs: { id: OrderFilter; label: string }[] = [
   { id: "all", label: "All" },
@@ -26,6 +27,7 @@ const filterTabs: { id: OrderFilter; label: string }[] = [
   { id: "processing", label: "Processing" },
   { id: "shipped", label: "Shipped" },
   { id: "delivered", label: "Delivered" },
+  { id: "returns", label: "Returns" },
   { id: "cancelled", label: "Cancelled" },
   { id: "payment_issues", label: "Payment Issues" },
   { id: "shipment_issues", label: "Shipment Issues" },
@@ -81,6 +83,8 @@ function matchesFilter(order: AdminOrderRow, filter: OrderFilter) {
       return order.paymentStatus === "FAILED" || order.paymentStatus === "PENDING";
     case "shipment_issues":
       return order.hasShipmentError || (order.paymentStatus === "PAID" && !order.delhiveryWaybill);
+    case "returns":
+      return order.returnStatus !== "NONE";
     default:
       return true;
   }

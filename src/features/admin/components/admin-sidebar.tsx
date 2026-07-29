@@ -6,6 +6,7 @@ import {
   FileText,
   Gem,
   LayoutDashboard,
+  RotateCcw,
   ShoppingBag,
   Store,
   Tag,
@@ -25,6 +26,7 @@ const iconMap = {
   store: Store,
   tag: Tag,
   gem: Gem,
+  "rotate-ccw": RotateCcw,
 };
 
 interface AdminSidebarProps {

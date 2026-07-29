@@ -8,6 +8,7 @@ import { PageShell } from "@/components/layout/page-shell";
 import { ProfileMenuSection } from "@/features/account/components/profile-menu-section";
 import { signOutAction } from "@/features/auth/actions";
 import { BRAND_NAME } from "@/lib/constants/brand";
+import { OrderReturnButton } from "@/features/account/components/order-return-button";
 
 type OrderWithItems = Order & {
   items: (OrderItem & {
@@ -149,7 +150,7 @@ export function ProfileDashboardPage({
           <div className="mb-6 flex items-end justify-between border-b border-ink/10 pb-4">
             <div>
               <p className="text-[10px] uppercase tracking-[0.16em] text-sage">{BRAND_NAME}</p>
-              <h2 className="mt-1 font-serif text-2xl text-ink">Recent Orders</h2>
+              <h2 className="mt-1 font-serif text-2xl text-ink">My Orders</h2>
             </div>
             {totalOrders > orders.length ? (
               <span className="text-[10px] uppercase tracking-[0.14em] text-sage">
@@ -208,12 +209,19 @@ export function ProfileDashboardPage({
                         <p className="mt-1 text-sm text-sage">
                           {formatOrderDate(order.createdAt)} · {getStatusLabel(order.status)}
                         </p>
-                        <Link
-                          href={`/checkout/success?order=${order.orderNumber}`}
-                          className="mt-3 inline-block text-[11px] uppercase tracking-[0.14em] text-ink underline-offset-2 hover:underline"
-                        >
-                          View order
-                        </Link>
+                        <div className="mt-4 flex flex-wrap items-start gap-4">
+                          <Link
+                            href={`/checkout/success?order=${order.orderNumber}`}
+                            className="inline-block text-[11px] uppercase tracking-[0.14em] text-ink underline-offset-2 hover:underline"
+                          >
+                            View order
+                          </Link>
+                          <OrderReturnButton
+                            orderId={order.id}
+                            orderNumber={order.orderNumber}
+                            order={order}
+                          />
+                        </div>
                       </div>
                     </div>
                   </article>
