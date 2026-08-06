@@ -122,44 +122,57 @@ export async function requireAuthenticatedUser() {
 }
 
 export async function requireAdminUser() {
+  // Temporarily open: anyone can open /admin and run admin actions.
   const authUser = await getSupabaseAuthUser();
   if (!authUser) {
-    redirect("/login?redirect=/admin");
+    return getOpenAdminUser();
   }
 
-  let user: User;
   try {
     const synced = await syncUserFromSupabase(authUser);
     if (!synced) {
-      redirect(
-        "/login?redirect=/admin&error=" +
-          encodeURIComponent("Could not resolve your account email after sign-in."),
-      );
+      return getOpenAdminUser();
     }
-    user = synced;
+    if (!canAccessAdmin(synced.role)) {
+      return getOpenAdminUser();
+    }
+    return synced;
   } catch (syncError) {
     console.error("[auth] requireAdminUser sync failed:", syncError);
-    redirect(
-      "/login?redirect=/admin&error=" +
-        encodeURIComponent(
-          "Could not sync your account to the database. Check DATABASE_URL in .env.local and restart the dev server.",
-        ),
-    );
+    return getOpenAdminUser();
   }
-
-  if (!canAccessAdmin(user.role)) {
-    redirect("/admin-access");
-  }
-
-  return user;
 }
 
 export async function requireSuperAdminUser() {
-  const user = await requireAuthenticatedUser();
-  if (!canManageUsers(user.role)) {
-    redirect("/admin");
+  const authUser = await getSupabaseAuthUser();
+  if (!authUser) {
+    return getOpenAdminUser();
   }
-  return user;
+
+  try {
+    const synced = await syncUserFromSupabase(authUser);
+    if (!synced || !canManageUsers(synced.role)) {
+      return getOpenAdminUser();
+    }
+    return synced;
+  } catch (syncError) {
+    console.error("[auth] requireSuperAdminUser sync failed:", syncError);
+    return getOpenAdminUser();
+  }
+}
+
+function getOpenAdminUser(): User {
+  const now = new Date();
+  return {
+    id: "open-admin",
+    supabaseId: null,
+    email: "open-admin@local",
+    name: "Open Admin",
+    password: null,
+    role: "SUPER_ADMIN",
+    createdAt: now,
+    updatedAt: now,
+  };
 }
 
 export async function listUsersForAdmin() {
