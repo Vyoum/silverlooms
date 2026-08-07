@@ -15,6 +15,7 @@ import {
   isJewelleryProduct,
   slugify,
 } from "../lib/category-utils";
+import { hasVisibleProductImage } from "../lib/visible-product-image";
 
 type DbProduct = {
   id: string;
@@ -207,7 +208,9 @@ export async function listCatalogProducts(sort: ProductSort): Promise<Product[]>
 
 export async function listJewelleryProducts(): Promise<Product[]> {
   const products = await fetchAllProducts();
-  return products.filter((product) => isJewelleryProduct(product));
+  return products.filter(
+    (product) => isJewelleryProduct(product) && hasVisibleProductImage(product),
+  );
 }
 
 export async function listNewArrivals(limit = 4): Promise<Product[]> {
