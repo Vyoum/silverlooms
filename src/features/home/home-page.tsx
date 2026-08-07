@@ -10,7 +10,8 @@ import { HeroSection } from "./components/hero-section";
 import { MarqueeSection } from "./components/marquee-section";
 import { NewArrivalsSection } from "./components/new-arrivals-section";
 import { NewsletterSection } from "./components/newsletter-section";
-import { StyleSection } from "./components/style-section";
+// Temporarily hidden — restore Shop By Styles when ready
+// import { StyleSection } from "./components/style-section";
 import { getHomepageContent } from "@/lib/site-content/homepage";
 import { defaultHomepageContent } from "@/lib/site-content/defaults";
 import { listMarqueeCategories } from "@/features/catalog/services/category-service";
@@ -23,10 +24,10 @@ export async function HomePage() {
 
   const shopByFabric =
     content.shopByFabric ?? defaultHomepageContent.shopByFabric;
-  const shopByStyles =
-    content.shopByStyles?.length > 0
-      ? content.shopByStyles
-      : defaultHomepageContent.shopByStyles;
+  // const shopByStyles =
+  //   content.shopByStyles?.length > 0
+  //     ? content.shopByStyles
+  //     : defaultHomepageContent.shopByStyles;
 
   return (
     <PageShell>
@@ -37,7 +38,7 @@ export async function HomePage() {
         <MarqueeSection items={marqueeItems} />
         <FabricSection content={shopByFabric} />
         <NewArrivalsSection />
-        <StyleSection styles={shopByStyles} />
+        {/* <StyleSection styles={shopByStyles} /> */}
         <GoodReadsSection />
         <EditorialSection content={content.editorial} />
         <BrandStorySection content={content.brandStory} />

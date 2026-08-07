@@ -108,6 +108,7 @@ export async function saveProductImage(file: File, slugHint: string) {
   try {
     return await uploadProductImageToSupabase(file, slugHint);
   } catch (error) {
+    // Localhost: if Supabase Storage is blocked, save under public/ so admin uploads still work.
     if (process.env.NODE_ENV === "development") {
       return saveProductImageLocally(file, slugHint);
     }
