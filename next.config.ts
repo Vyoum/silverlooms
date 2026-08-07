@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
   },
   images: {
     // Hobby plan: Vercel Image Optimization returns 402 after quota.
-    // Serve originals directly (Supabase/local) instead of /_next/image.
+    // Serve originals directly (Cloudinary/local) instead of /_next/image.
     unoptimized: true,
     remotePatterns: [
       {
@@ -33,6 +33,11 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "lh3.googleusercontent.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
         pathname: "/**",
       },
       {

@@ -155,7 +155,8 @@ async function loadProductsFromDatabase(): Promise<Product[] | null> {
     if (dbProducts.length > 0) {
       return dbProducts.map(mapDbProduct);
     }
-  } catch {
+  } catch (error) {
+    console.error("[catalog] Failed to load products from database:", error);
     // fall through to static catalog
   }
 
@@ -164,7 +165,7 @@ async function loadProductsFromDatabase(): Promise<Product[] | null> {
 
 const getCachedProducts = unstable_cache(
   loadProductsFromDatabase,
-  ["catalog-products"],
+  ["catalog-products-v3"],
   {
     tags: [CACHE_TAGS.products],
     revalidate: 60,

@@ -37,6 +37,25 @@ export function validateProductImageFile(file: File) {
   }
 }
 
+/** Saves under public/ — for homepage/hero content while remote storage is blocked. */
+export async function saveSiteImageLocally(file: File, slugHint: string) {
+  validateProductImageFile(file);
+
+  const { mkdir, writeFile } = await import("node:fs/promises");
+  const path = await import("node:path");
+
+  const uploadsDir = path.join(process.cwd(), "public", "images", "site");
+  await mkdir(uploadsDir, { recursive: true });
+
+  const extension = getFileExtension(file);
+  const filename = `${slugify(slugHint) || "site"}-${Date.now()}.${extension}`;
+  const buffer = Buffer.from(await file.arrayBuffer());
+
+  await writeFile(path.join(uploadsDir, filename), buffer);
+
+  return `/images/site/${filename}`;
+}
+
 async function saveProductImageLocally(file: File, slugHint: string) {
   const { mkdir, writeFile } = await import("node:fs/promises");
   const path = await import("node:path");
