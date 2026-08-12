@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
-import { saveSiteImageLocally } from "@/features/admin/services/product-image-service";
+import { saveSiteImage } from "@/features/admin/services/product-image-service";
 import { requireAdminUser } from "@/features/auth/services/session";
 import { CACHE_TAGS } from "@/lib/cache/tags";
 import {
@@ -112,7 +112,7 @@ async function applyImageUploads(
   for (const upload of uploads) {
     if (!(upload.file instanceof File) || upload.file.size === 0) continue;
 
-    const imageUrl = await saveSiteImageLocally(upload.file, upload.slug);
+    const imageUrl = await saveSiteImage(upload.file, upload.slug);
     if (upload.field === "hero") {
       next.hero = { ...next.hero, imageUrl };
     } else if (upload.field === "editorial") {
@@ -127,7 +127,7 @@ async function applyImageUploads(
     const file = formData.get(`style${index}Image`);
     if (!(file instanceof File) || file.size === 0) continue;
 
-    const imageUrl = await saveSiteImageLocally(file, `homepage-style-${index}`);
+    const imageUrl = await saveSiteImage(file, `homepage-style-${index}`);
     next.shopByStyles = next.shopByStyles.map((style, styleIndex) =>
       styleIndex === index ? { ...style, imageUrl } : style,
     );
@@ -138,7 +138,7 @@ async function applyImageUploads(
     const file = formData.get(`fabric${index}Image`);
     if (!(file instanceof File) || file.size === 0) continue;
 
-    const imageUrl = await saveSiteImageLocally(file, `homepage-fabric-${index}`);
+    const imageUrl = await saveSiteImage(file, `homepage-fabric-${index}`);
     next.shopByFabric = {
       ...next.shopByFabric,
       fabrics: next.shopByFabric.fabrics.map((fabric, fabricIndex) =>
@@ -206,7 +206,7 @@ export async function updateJewelleryHeroAction(
     let imageUrl = read("imageUrl") || current.imageUrl;
     const imageFile = formData.get("heroImage");
     if (imageFile instanceof File && imageFile.size > 0) {
-      imageUrl = await saveSiteImageLocally(imageFile, "jewellery-catalog-hero");
+      imageUrl = await saveSiteImage(imageFile, "jewellery-catalog-hero");
     }
 
     const next: JewelleryHeroContent = {

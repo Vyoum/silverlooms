@@ -37,10 +37,8 @@ export function validateProductImageFile(file: File) {
   }
 }
 
-/** Saves under public/ — for homepage/hero content while remote storage is blocked. */
-export async function saveSiteImageLocally(file: File, slugHint: string) {
-  validateProductImageFile(file);
-
+/** Writes under public/images/site — only works on a writable local disk. */
+async function writeSiteImageToPublic(file: File, slugHint: string) {
   const { mkdir, writeFile } = await import("node:fs/promises");
   const path = await import("node:path");
 
@@ -54,6 +52,42 @@ export async function saveSiteImageLocally(file: File, slugHint: string) {
   await writeFile(path.join(uploadsDir, filename), buffer);
 
   return `/images/site/${filename}`;
+}
+
+function isReadOnlyFsError(error: unknown) {
+  if (!error || typeof error !== "object") return false;
+  const code = "code" in error ? String((error as { code?: unknown }).code) : "";
+  return code === "EROFS" || code === "EACCES" || code === "EPERM";
+}
+
+function canWriteLocalUploads() {
+  // Vercel / production: public/ is read-only — must use remote storage.
+  if (process.env.VERCEL || process.env.NODE_ENV === "production") {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Homepage / hero images: local disk on localhost, Supabase on production.
+ */
+export async function saveSiteImage(file: File, slugHint: string) {
+  validateProductImageFile(file);
+
+  if (canWriteLocalUploads()) {
+    try {
+      return await writeSiteImageToPublic(file, slugHint);
+    } catch (error) {
+      if (!isReadOnlyFsError(error)) throw error;
+    }
+  }
+
+  return saveProductImage(file, slugHint);
+}
+
+/** @deprecated Prefer saveSiteImage — kept for any remaining callers. */
+export async function saveSiteImageLocally(file: File, slugHint: string) {
+  return saveSiteImage(file, slugHint);
 }
 
 async function saveProductImageLocally(file: File, slugHint: string) {
