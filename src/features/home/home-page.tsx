@@ -5,7 +5,8 @@ import { PageShell } from "@/components/layout/page-shell";
 import { BrandStorySection } from "./components/brand-story-section";
 import { EditorialSection } from "./components/editorial-section";
 import { FabricSection } from "./components/fabric-section";
-import { GoodReadsSection } from "./components/good-reads-section";
+// Temporarily hidden — restore Good Reads when ready
+// import { GoodReadsSection } from "./components/good-reads-section";
 import { HeroSection } from "./components/hero-section";
 import { MarqueeSection } from "./components/marquee-section";
 import { NewArrivalsSection } from "./components/new-arrivals-section";
@@ -38,7 +39,7 @@ export async function HomePage() {
         <FabricSection content={shopByFabric} />
         <NewArrivalsSection />
         <StyleSection styles={shopByStyles} />
-        <GoodReadsSection />
+        {/* <GoodReadsSection /> */}
         <EditorialSection content={content.editorial} />
         <BrandStorySection content={content.brandStory} />
         <NewsletterSection />
