@@ -1,10 +1,20 @@
 import type { Metadata } from "next";
 import { ProductPage } from "@/features/product/product-page";
-import { resolveProductBySlug } from "@/features/catalog/services/product-service";
+import {
+  listProducts,
+  resolveProductBySlug,
+} from "@/features/catalog/services/product-service";
 import { pageMetadata } from "@/lib/seo/metadata";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
+}
+
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  const products = await listProducts();
+  return products.map((product) => ({ slug: product.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
