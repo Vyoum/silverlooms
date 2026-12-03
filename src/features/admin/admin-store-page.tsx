@@ -1,3 +1,4 @@
+import { requireAdminUser } from "@/features/auth/services/session";
 import { listAdminProducts } from "@/features/admin/services/analytics-service";
 import { listStoreCategories } from "@/features/catalog/services/category-service";
 import type { ProductType } from "@/features/admin/lib/product-presets";
@@ -19,6 +20,7 @@ export async function AdminStorePage({
   storefrontHref = "/kurtis",
   storefrontLabel = "View /kurtis",
 }: AdminStorePageProps) {
+  await requireAdminUser();
   const [products, categories] = await Promise.all([
     listAdminProducts(),
     listStoreCategories(),

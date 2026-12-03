@@ -1,6 +1,8 @@
+import { requireAdminUser } from "@/features/auth/services/session";
 import { listReviewsForAdmin } from "@/features/admin/services/order-admin-service";
 
 export async function AdminCommunityPage() {
+  await requireAdminUser();
   const reviews = await listReviewsForAdmin();
 
   return (

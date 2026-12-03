@@ -1,3 +1,4 @@
+import { requireAdminUser } from "@/features/auth/services/session";
 import { CommerceConsole } from "@/features/admin/components/commerce-console";
 import { CommerceStatsCards } from "@/features/admin/components/commerce-stats";
 import {
@@ -13,6 +14,7 @@ interface AdminCommercePageProps {
 export async function AdminCommercePage({
   initialOrderNumber,
 }: AdminCommercePageProps) {
+  await requireAdminUser();
   const [orders, stats, initialOrderId] = await Promise.all([
     listOrdersForAdmin(),
     getCommerceStats(),

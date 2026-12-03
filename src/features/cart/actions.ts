@@ -22,7 +22,6 @@ import {
 } from "@/features/checkout/lib/first-order-promo";
 
 function revalidateCartPaths() {
-  revalidatePath("/", "layout");
   revalidatePath("/cart");
   revalidatePath("/checkout");
 }

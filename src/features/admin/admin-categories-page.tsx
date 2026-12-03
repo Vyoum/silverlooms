@@ -1,3 +1,4 @@
+import { requireAdminUser } from "@/features/auth/services/session";
 import { CategoriesManager } from "@/features/admin/components/categories-manager";
 import {
   listStoreCategoriesForAdmin,
@@ -5,6 +6,7 @@ import {
 import { getApparelCatalogHeroes } from "@/lib/site-content/catalog-hero";
 
 export async function AdminCategoriesPage() {
+  await requireAdminUser();
   const [categories, catalogHeroes] = await Promise.all([
     listStoreCategoriesForAdmin(),
     getApparelCatalogHeroes(),
