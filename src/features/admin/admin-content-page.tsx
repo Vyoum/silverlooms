@@ -1,9 +1,11 @@
+import { requireAdminUser } from "@/features/auth/services/session";
 import { HomepageContentForm } from "@/features/admin/components/homepage-content-form";
 import { JewelleryHeroManager } from "@/features/admin/components/jewellery-hero-manager";
 import { getHomepageContent } from "@/lib/site-content/homepage";
 import { getJewelleryHeroContent } from "@/lib/site-content/jewellery-hero";
 
 export async function AdminContentPage() {
+  await requireAdminUser();
   const [content, jewelleryHero] = await Promise.all([
     getHomepageContent(),
     getJewelleryHeroContent(),

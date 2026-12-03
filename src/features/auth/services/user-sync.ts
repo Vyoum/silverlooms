@@ -51,6 +51,11 @@ export async function syncUserFromSupabase(authUser: SupabaseUser) {
     const shouldBootstrapSuperAdmin =
       isSuperAdminEmail(email) && existing.role === UserRole.CUSTOMER;
 
+    if (!shouldBootstrapSuperAdmin && existing.supabaseId === authUser.id &&
+        existing.email === email && existing.name === (name ?? existing.name)) {
+      return existing;
+    }
+
     try {
       return await prisma.user.update({
         where: { id: existing.id },

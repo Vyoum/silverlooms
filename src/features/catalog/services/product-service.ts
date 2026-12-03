@@ -10,7 +10,6 @@ import { prisma } from "@/lib/db";
 import { CACHE_TAGS } from "@/lib/cache/tags";
 import { buildProductImages } from "@/features/catalog/lib/product-images";
 import {
-  inferCategoryIdFromLabel,
   isApparelProduct,
   isJewelleryProduct,
   slugify,
@@ -80,73 +79,8 @@ const productInclude = {
   category: { select: { slug: true, kind: true } },
 } as const;
 
-async function backfillProductCategoryLinks() {
-  try {
-    const unlinkedCount = await prisma.product.count({
-      where: { categoryId: null },
-    });
-
-    if (unlinkedCount === 0) {
-      return;
-    }
-
-    const [categories, products] = await Promise.all([
-      prisma.category.findMany({
-        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-      }),
-      prisma.product.findMany({
-        where: { categoryId: null },
-        select: {
-          id: true,
-          categoryLabel: true,
-          categoryId: true,
-          materialSlug: true,
-          category: { select: { kind: true } },
-        },
-      }),
-    ]);
-
-    if (categories.length === 0 || products.length === 0) return;
-
-    const storeCategories = categories.map((row) => ({
-      id: row.id,
-      slug: row.slug,
-      name: row.name,
-      kind: row.kind,
-      keywords: row.keywords,
-      showInMarquee: row.showInMarquee,
-      showInCatalogFilter: row.showInCatalogFilter,
-      sortOrder: row.sortOrder,
-      heroImageUrl: row.heroImageUrl,
-      heroTitle: row.heroTitle,
-      heroSubtitle: row.heroSubtitle,
-    }));
-
-    await Promise.all(
-      products.map(async (product) => {
-        const inferredId = inferCategoryIdFromLabel(
-          product.categoryLabel,
-          storeCategories,
-          product.materialSlug,
-        );
-
-        if (!inferredId) return;
-
-        await prisma.product.update({
-          where: { id: product.id },
-          data: { categoryId: inferredId },
-        });
-      }),
-    );
-  } catch (error) {
-    console.error("[catalog] Category backfill skipped:", error);
-  }
-}
-
 async function loadProductsFromDatabase(): Promise<Product[] | null> {
   try {
-    await backfillProductCategoryLinks();
-
     const dbProducts = await prisma.product.findMany({
       include: productInclude,
       orderBy: { createdAt: "desc" },
@@ -168,7 +102,7 @@ const getCachedProducts = unstable_cache(
   ["catalog-products-v3"],
   {
     tags: [CACHE_TAGS.products],
-    revalidate: 60,
+    revalidate: 3600,
   },
 );
 
@@ -210,9 +144,31 @@ export async function listJewelleryProducts(): Promise<Product[]> {
   return products.filter((product) => isJewelleryProduct(product));
 }
 
+// Small sections should not deserialize the whole catalog on every render.
+const getProductSection = unstable_cache(
+  async (kind: "new" | "related", limit: number, currentSlug: string) => {
+    try {
+      const rows = await prisma.product.findMany({
+        where: kind === "new" ? { badge: "NEW" } : { slug: { not: currentSlug } },
+        include: productInclude,
+        orderBy: { createdAt: "desc" },
+        take: limit,
+      });
+      // Preserve empty sections in a real catalog; only use fixtures if empty.
+      if (rows.length || await prisma.product.count()) return rows.map(mapDbProduct);
+    } catch {
+      // Match the storefront's offline fallback.
+    }
+    const products = staticCatalogProducts();
+    return (kind === "new" ? filterProductsBySort(products, "new") :
+      products.filter((product) => product.slug !== currentSlug)).slice(0, limit);
+  },
+  ["product-section-v1"],
+  { tags: [CACHE_TAGS.products], revalidate: 3600 },
+);
+
 export async function listNewArrivals(limit = 4): Promise<Product[]> {
-  const products = await fetchAllProducts();
-  return filterProductsBySort(products, "new").slice(0, limit);
+  return getProductSection("new", Math.max(1, Math.min(48, limit)), "");
 }
 
 export async function listBestsellerProducts(): Promise<{
@@ -268,7 +224,7 @@ export async function resolveProductBySlug(slug: string): Promise<Product | null
     ["product-by-slug", slug],
     {
       tags: [CACHE_TAGS.products, `product-${slug}`],
-      revalidate: 60,
+      revalidate: 3600,
     },
   )();
 
@@ -293,8 +249,7 @@ export async function listRelatedProducts(
   currentSlug: string,
   limit = 4,
 ): Promise<Product[]> {
-  const products = await fetchAllProducts();
-  return products.filter((p) => p.slug !== currentSlug).slice(0, limit);
+  return getProductSection("related", Math.max(1, Math.min(48, limit)), currentSlug);
 }
 
 export async function searchProducts(

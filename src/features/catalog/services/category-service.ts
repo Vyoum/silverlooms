@@ -72,7 +72,7 @@ const getCachedCategories = unstable_cache(
   ["store-categories"],
   {
     tags: [CACHE_TAGS.categories],
-    revalidate: 300,
+    revalidate: 3600,
   },
 );
 

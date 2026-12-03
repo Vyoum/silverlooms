@@ -1,3 +1,4 @@
+import { requireAdminUser } from "@/features/auth/services/session";
 import { getDashboardData } from "@/features/admin/services/analytics-service";
 import { KpiCards } from "@/features/admin/components/kpi-cards";
 import { LowStockAlerts } from "@/features/admin/components/low-stock-alerts";
@@ -9,6 +10,7 @@ import { RevenueChart } from "@/features/admin/components/revenue-chart";
 import { WelcomeStrip } from "@/features/admin/components/welcome-strip";
 
 export async function AdminDashboardPage() {
+  await requireAdminUser();
   const data = await getDashboardData();
 
   return (

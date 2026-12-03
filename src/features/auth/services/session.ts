@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import type { User, UserRole } from "@/generated/prisma/client";
@@ -54,7 +55,7 @@ async function getSupabaseAuthUser() {
   return authUser;
 }
 
-export async function getSessionUser(): Promise<User | null> {
+export const getSessionUser = cache(async (): Promise<User | null> => {
   const authUser = await getSupabaseAuthUser();
   if (!authUser) return null;
 
@@ -64,7 +65,7 @@ export async function getSessionUser(): Promise<User | null> {
     console.error("[auth] getSessionUser sync failed:", syncError);
     return null;
   }
-}
+});
 
 /** Gate the Stitch profile dashboard on Supabase auth, not Prisma sync. */
 export async function requireAccountProfile(): Promise<AccountProfile> {
@@ -122,57 +123,16 @@ export async function requireAuthenticatedUser() {
 }
 
 export async function requireAdminUser() {
-  // Temporarily open: anyone can open /admin and run admin actions.
-  const authUser = await getSupabaseAuthUser();
-  if (!authUser) {
-    return getOpenAdminUser();
-  }
-
-  try {
-    const synced = await syncUserFromSupabase(authUser);
-    if (!synced) {
-      return getOpenAdminUser();
-    }
-    if (!canAccessAdmin(synced.role)) {
-      return getOpenAdminUser();
-    }
-    return synced;
-  } catch (syncError) {
-    console.error("[auth] requireAdminUser sync failed:", syncError);
-    return getOpenAdminUser();
-  }
+  const user = await getSessionUser();
+  if (!user) redirect("/login?redirect=/admin");
+  if (!canAccessAdmin(user.role)) redirect("/admin-access");
+  return user;
 }
 
 export async function requireSuperAdminUser() {
-  const authUser = await getSupabaseAuthUser();
-  if (!authUser) {
-    return getOpenAdminUser();
-  }
-
-  try {
-    const synced = await syncUserFromSupabase(authUser);
-    if (!synced || !canManageUsers(synced.role)) {
-      return getOpenAdminUser();
-    }
-    return synced;
-  } catch (syncError) {
-    console.error("[auth] requireSuperAdminUser sync failed:", syncError);
-    return getOpenAdminUser();
-  }
-}
-
-function getOpenAdminUser(): User {
-  const now = new Date();
-  return {
-    id: "open-admin",
-    supabaseId: null,
-    email: "open-admin@local",
-    name: "Open Admin",
-    password: null,
-    role: "SUPER_ADMIN",
-    createdAt: now,
-    updatedAt: now,
-  };
+  const user = await requireAdminUser();
+  if (!canManageUsers(user.role)) throw new Error("Super admin access required");
+  return user;
 }
 
 export async function listUsersForAdmin() {

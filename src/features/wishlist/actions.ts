@@ -12,7 +12,6 @@ import {
 } from "./services/wishlist-service";
 
 function revalidateWishlistPaths() {
-  revalidatePath("/", "layout");
   revalidatePath("/wishlist");
 }
 

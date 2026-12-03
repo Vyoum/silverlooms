@@ -71,10 +71,11 @@ export function WishlistProvider({
   const [ready, setReady] = useState(initialAuthenticated);
   const [isPending, startTransition] = useTransition();
 
-  const syncGuestWishlist = useCallback(async () => {
+  const syncGuestWishlist = useCallback(async (isCurrent: () => boolean) => {
     const guestSlugs = readGuestSlugs();
     if (guestSlugs.length === 0) {
       const state = await getWishlistAction();
+      if (!isCurrent()) return;
       setSlugs(state.slugs);
       setAuthenticated(state.authenticated);
       setReady(true);
@@ -82,7 +83,8 @@ export function WishlistProvider({
     }
 
     const result = await syncGuestWishlistAction(guestSlugs);
-    clearGuestSlugs();
+    if (!isCurrent()) return;
+    if (result.authenticated) clearGuestSlugs();
     setSlugs(result.slugs);
     setAuthenticated(result.authenticated);
     setReady(true);
@@ -90,43 +92,51 @@ export function WishlistProvider({
 
   useEffect(() => {
     if (initialAuthenticated) {
-      setReady(true);
       return;
     }
 
     if (!isAuthConfigured()) {
-      setSlugs(readGuestSlugs());
-      setReady(true);
-      return;
+      let active = true;
+      queueMicrotask(() => {
+        if (!active) return;
+        setSlugs(readGuestSlugs());
+        setReady(true);
+      });
+      return () => { active = false; };
     }
 
     const supabase = createClient();
 
-    void supabase.auth.getSession().then(({ data }) => {
-      if (data.session?.user) {
-        void syncGuestWishlist();
-      } else {
+    let active = true;
+    let syncedUserId: string | null = null;
+    let generation = 0;
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session?.user && (event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "USER_UPDATED")) {
+        if (syncedUserId === session.user.id && event !== "USER_UPDATED") return;
+        syncedUserId = session.user.id;
+        const current = ++generation;
+        void syncGuestWishlist(() => active && generation === current).catch(() => {
+          if (active && generation === current) syncedUserId = null;
+        });
+        return;
+      }
+
+      if (event === "SIGNED_OUT" || (event === "INITIAL_SESSION" && !session)) {
+        syncedUserId = null;
+        generation++;
         setSlugs(readGuestSlugs());
         setAuthenticated(false);
         setReady(true);
       }
     });
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      if (session?.user && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
-        void syncGuestWishlist();
-        return;
-      }
-
-      if (event === "SIGNED_OUT") {
-        setSlugs(readGuestSlugs());
-        setAuthenticated(false);
-      }
-    });
-
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, [initialAuthenticated, syncGuestWishlist]);
 
   useEffect(() => {

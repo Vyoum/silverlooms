@@ -1,5 +1,5 @@
-/** Routes that require a signed-in user (/admin is intentionally open) */
-export const PROTECTED_ROUTE_PREFIXES = ["/account"] as const;
+/** Routes that require a signed-in user. Roles are checked on the server. */
+export const PROTECTED_ROUTE_PREFIXES = ["/account", "/admin"] as const;
 
 export const AUTH_ROUTES = ["/login", "/auth/callback"] as const;
 

@@ -95,7 +95,7 @@ export const getApparelCatalogHeroes = unstable_cache(
   ["catalog-heroes"],
   {
     tags: [CACHE_TAGS.catalogHeroes],
-    revalidate: 300,
+    revalidate: 3600,
   },
 );
 

@@ -77,7 +77,7 @@ export const getHomepageContent = unstable_cache(
   ["homepage-content-v2"],
   {
     tags: [CACHE_TAGS.homepage],
-    revalidate: 300,
+    revalidate: 3600,
   },
 );
 

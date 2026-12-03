@@ -76,7 +76,7 @@ export const getJewelleryHeroContent = unstable_cache(
   ["jewellery-hero-content"],
   {
     tags: [CACHE_TAGS.jewelleryHero],
-    revalidate: 300,
+    revalidate: 3600,
   },
 );
 
